@@ -21,6 +21,36 @@ export const librosApi = {
   publicar: (libro) => request('/api/libros', { method: 'POST', body: libro }),
   actualizar: (id, libro) => request(`/api/libros/${id}`, { method: 'PUT', body: libro }),
   eliminar: (id) => request(`/api/libros/${id}`, { method: 'DELETE' }),
+  /** asset: resultado de expo-document-picker. En web trae `file`; en el teléfono, `uri`. */
+  subirArchivo: (id, asset) => {
+    const form = new FormData();
+    if (asset.file) {
+      form.append('archivo', asset.file, asset.name);
+    } else {
+      form.append('archivo', { uri: asset.uri, name: asset.name, type: asset.mimeType ?? 'application/octet-stream' });
+    }
+    return request(`/api/libros/${id}/archivo`, { method: 'POST', form, timeout: 120000 });
+  },
+};
+
+export const carritoApi = {
+  ver: () => request('/api/carrito'),
+  agregar: (libroId, cantidad = 1) => request('/api/carrito/items', { method: 'POST', body: { libroId, cantidad } }),
+  cantidad: (itemId, cantidad) => request(`/api/carrito/items/${itemId}`, { method: 'PUT', body: { cantidad } }),
+  quitar: (itemId) => request(`/api/carrito/items/${itemId}`, { method: 'DELETE' }),
+};
+
+export const comprasApi = {
+  /** { modalidadEntrega?, pago: { titular, numero, vencimiento, cvv } } */
+  checkout: (datos) => request('/api/compras/checkout', { method: 'POST', body: datos }),
+  mias: () => request('/api/compras/mias'),
+  detalle: (id) => request(`/api/compras/${id}`),
+  digitales: () => request('/api/compras/digitales'),
+  historial: (tipo) => request('/api/historial', { query: { tipo } }),
+};
+
+export const descargasApi = {
+  enlace: (libroId) => request(`/api/descargas/${libroId}/enlace`, { method: 'POST' }),
 };
 
 export const prestamosApi = {

@@ -23,7 +23,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(path, { method = 'GET', body, query, auth = true } = {}) {
+/** `form`: FormData para subir archivos (multipart); fetch pone el Content-Type con su boundary. */
+export async function request(path, { method = 'GET', body, query, auth = true, form, timeout = TIMEOUT_MS } = {}) {
   let url = `${API_URL}${path}`;
   if (query) {
     const params = Object.entries(query)
@@ -34,17 +35,17 @@ export async function request(path, { method = 'GET', body, query, auth = true }
   }
 
   const headers = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
   if (auth && tokenActual) headers.Authorization = `Bearer ${tokenActual}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeout);
   let res;
   try {
     res = await fetch(url, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
       signal: controller.signal,
     });
   } catch {

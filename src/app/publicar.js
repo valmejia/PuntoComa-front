@@ -1,7 +1,10 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import { librosApi } from '../api/services';
+import { tamano } from '../utils/descargas';
 import { Button } from '../components/Button';
 import { Segmented } from '../components/Chip';
 import { ErrorBanner, ErrorState, Loading } from '../components/States';
@@ -26,16 +29,21 @@ export default function PublicarScreen() {
   const [cargando, setCargando] = useState(editando);
   const [errorCarga, setErrorCarga] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const [archivo, setArchivo] = useState(null); // archivo nuevo elegido (expo-document-picker)
+  const [archivoActual, setArchivoActual] = useState(null); // nombre del archivo ya guardado (al editar)
 
   useEffect(() => {
     if (!editando) return;
     librosApi.detalle(id)
-      .then((l) => setForm({
+      .then((l) => {
+        setArchivoActual(l.archivoNombre ? `${l.archivoNombre} · ${tamano(l.archivoTamano)}` : null);
+        setForm({
         titulo: l.titulo, autor: l.autor, genero: l.genero, descripcion: l.descripcion ?? '',
         editorial: l.editorial ?? '', isbn: l.isbn ?? '', anioPublicacion: l.anioPublicacion ? String(l.anioPublicacion) : '',
         formato: l.formato, tipo: l.tipo, precio: l.precio != null ? String(l.precio) : '', stock: String(l.stock),
         portadaUrl: l.portadaUrl ?? '',
-      }))
+        });
+      })
       .catch((e) => setErrorCarga(e.message))
       .finally(() => setCargando(false));
   }, [editando, id]);
@@ -64,6 +72,17 @@ export default function PublicarScreen() {
     return e;
   }
 
+  async function elegirArchivo() {
+    const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'application/epub+zip'], copyToCacheDirectory: true });
+    if (r.canceled || !r.assets?.length) return;
+    const a = r.assets[0];
+    if (a.size && a.size > 20 * 1024 * 1024) {
+      avisar('Archivo muy grande', 'El archivo no puede pesar más de 20 MB.');
+      return;
+    }
+    setArchivo(a);
+  }
+
   async function guardar() {
     const e = validar();
     setErrores(e);
@@ -89,7 +108,16 @@ export default function PublicarScreen() {
     setGuardando(true);
     try {
       const libro = editando ? await librosApi.actualizar(id, cuerpo) : await librosApi.publicar(cuerpo);
-      avisar(editando ? 'Cambios guardados' : '¡Libro publicado!', editando ? undefined : 'Ya aparece en el catálogo.');
+      let avisoArchivo = '';
+      if (archivo && form.formato === 'DIGITAL') {
+        try {
+          await librosApi.subirArchivo(libro.id, archivo);
+          setArchivo(null);
+        } catch (e) {
+          avisoArchivo = ` El libro se guardó, pero el archivo no: ${e.message} Puedes subirlo desde el detalle del libro.`;
+        }
+      }
+      avisar(editando ? 'Cambios guardados' : '¡Libro publicado!', (editando ? '' : 'Ya aparece en el catálogo.') + avisoArchivo || undefined);
       if (editando) router.back();
       else router.replace(`/libro/${libro.id}`);
     } catch (err) {
@@ -141,6 +169,26 @@ export default function PublicarScreen() {
           <TextField style={styles.flex} label={form.formato === 'DIGITAL' ? 'Copias / licencias *' : 'Ejemplares *'} value={form.stock} onChangeText={set('stock')} keyboardType="number-pad" error={errores.stock} />
         </View>
 
+        {form.formato === 'DIGITAL' ? (
+          <View style={styles.archivo}>
+            <Text style={styles.archivoLabel}>Archivo del libro (PDF o EPUB, máx. 20 MB)</Text>
+            <Button
+              title={archivo ? 'Cambiar archivo' : archivoActual ? 'Reemplazar archivo' : 'Elegir archivo'}
+              icon="document-attach-outline"
+              variant="secondary"
+              small
+              onPress={elegirArchivo}
+            />
+            <View style={styles.archivoInfo}>
+              <Ionicons name={archivo || archivoActual ? 'document-text-outline' : 'information-circle-outline'} size={15} color={colors.secondary} />
+              <Text style={styles.archivoTexto} numberOfLines={2}>
+                {archivo
+                  ? `${archivo.name}${archivo.size ? ` · ${tamano(archivo.size)}` : ''} (se sube al guardar)`
+                  : archivoActual ?? 'Opcional: sin archivo, los compradores reciben una edición de muestra en PDF.'}
+              </Text>
+            </View>
+          </View>
+        ) : null}
         </View>
         <View style={styles.card}>
         <Text style={styles.section}>Opcional</Text>
@@ -167,4 +215,8 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.cardBorder, ...shadow,
   },
   row: { flexDirection: 'row', gap: spacing.md },
+  archivo: { gap: 8, padding: 12, borderRadius: 14, backgroundColor: colors.lilac },
+  archivoLabel: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
+  archivoInfo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  archivoTexto: { flex: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted },
 });

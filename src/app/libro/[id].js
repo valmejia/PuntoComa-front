@@ -3,7 +3,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { librosApi, prestamosApi } from '../../api/services';
+import * as DocumentPicker from 'expo-document-picker';
+import { comprasApi, librosApi, prestamosApi } from '../../api/services';
 import { Badge, StatusDot } from '../../components/Badge';
 import { estadoLibro } from '../../components/BookCard';
 import { BookCover } from '../../components/BookCover';
@@ -11,6 +12,8 @@ import { Button } from '../../components/Button';
 import { Chip } from '../../components/Chip';
 import { ErrorState, Loading } from '../../components/States';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
+import { descargarLibro, tamano } from '../../utils/descargas';
 import { useRecurso } from '../../hooks/useRecurso';
 import { colors, fonts, radius, shadow, spacing } from '../../theme/colors';
 import { avisar, confirmar } from '../../utils/dialogs';
@@ -25,8 +28,13 @@ export default function LibroDetalleScreen() {
   const [dias, setDias] = useState(14);
   const [solicitando, setSolicitando] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+  const [agregando, setAgregando] = useState(false);
+  const [subiendo, setSubiendo] = useState(false);
+  const [descargando, setDescargando] = useState(false);
+  const { agregar, enCarrito } = useCart();
 
-  const { datos: libro, error, cargando, recargar } = useRecurso(() => librosApi.detalle(id), [id]);
+  const { datos: libro, setDatos, error, cargando, recargar } = useRecurso(() => librosApi.detalle(id), [id]);
+  const digitales = useRecurso(() => comprasApi.digitales(), []);
 
   if (cargando) return <Loading />;
   if (error && !libro) return <ErrorState message={error} onRetry={recargar} />;
@@ -35,6 +43,49 @@ export default function LibroDetalleScreen() {
   const puedeGestionar = esMio || esStaff;
   const prestable = admitePrestamo(libro);
   const estado = estadoLibro(libro);
+  const vendible = admiteVenta(libro) && libro.precio != null;
+  const comprado = (digitales.datos ?? []).some((d) => d.libro.id === libro.id);
+  const enBolsa = enCarrito(libro.id);
+  const digital = libro.formato === 'DIGITAL';
+
+  /** HU-06 / CU-06: agregar al carrito. */
+  async function alCarrito() {
+    setAgregando(true);
+    try {
+      await agregar(libro.id, 1);
+      avisar('Agregado a tu bolsa', `"${libro.titulo}" está en tu carrito.`);
+    } catch (e) {
+      avisar('No se pudo agregar', e.message);
+    } finally {
+      setAgregando(false);
+    }
+  }
+
+  async function descargar() {
+    setDescargando(true);
+    try {
+      await descargarLibro(libro.id);
+    } catch (e) {
+      avisar('No se pudo descargar', e.message);
+    } finally {
+      setDescargando(false);
+    }
+  }
+
+  /** Dueño / staff: sube o reemplaza el PDF/EPUB del libro digital. */
+  async function subirArchivo() {
+    const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'application/epub+zip'], copyToCacheDirectory: true });
+    if (r.canceled || !r.assets?.length) return;
+    setSubiendo(true);
+    try {
+      setDatos(await librosApi.subirArchivo(libro.id, r.assets[0]));
+      avisar('Archivo guardado', 'Los compradores ya pueden descargar este archivo.');
+    } catch (e) {
+      avisar('No se pudo subir el archivo', e.message);
+    } finally {
+      setSubiendo(false);
+    }
+  }
 
   /** HU-05 / CU-05: solicitar préstamo. */
   async function solicitar() {
@@ -125,8 +176,54 @@ export default function LibroDetalleScreen() {
         </View>
       ) : null}
 
-      {admiteVenta(libro) && !esMio ? (
-        <Text style={styles.nota}>La compra con carrito estará disponible próximamente.</Text>
+      {vendible && !esMio ? (
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Ionicons name="bag-handle-outline" size={18} color={colors.primary} />
+            <Text style={styles.sectionTitle}>{digital ? 'Comprar E-Book' : 'Comprar ejemplar'}</Text>
+            <Text style={styles.precioCard}>{moneda(libro.precio)}</Text>
+          </View>
+          {comprado ? (
+            <>
+              <View style={styles.avisoOk}>
+                <Ionicons name="checkmark-circle" size={16} color={colors.success} />
+                <Text style={styles.avisoText}>Ya es tuyo. Descárgalo cuando quieras.</Text>
+              </View>
+              <Button title="Descargar" icon="download-outline" onPress={descargar} loading={descargando} />
+            </>
+          ) : enBolsa ? (
+            <>
+              <Text style={styles.muted}>Este libro ya está en tu bolsa de compras.</Text>
+              <Button title="Ir a mi bolsa" icon="bag-handle-outline" variant="secondary" onPress={() => router.navigate('/carrito')} />
+            </>
+          ) : libro.stock > 0 ? (
+            <>
+              <Text style={styles.muted}>
+                {digital ? 'Descarga inmediata en PDF/EPUB tras el pago.' : 'Envío gratis a domicilio o retiro en local.'}
+              </Text>
+              <Button title="Agregar al carrito" icon="bag-add-outline" onPress={alCarrito} loading={agregando} />
+            </>
+          ) : (
+            <Text style={styles.muted}>Agotado por ahora.</Text>
+          )}
+        </View>
+      ) : null}
+
+      {digital && puedeGestionar ? (
+        <View style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Ionicons name="document-attach-outline" size={18} color={colors.primary} />
+            <Text style={styles.sectionTitle}>Archivo digital</Text>
+          </View>
+          {libro.archivoTipo ? (
+            <Text style={styles.muted}>{libro.archivoNombre} · {libro.archivoTipo} · {tamano(libro.archivoTamano)}</Text>
+          ) : (
+            <Text style={styles.muted}>Aún no hay archivo. Mientras tanto, quienes lo compren reciben una edición de muestra en PDF.</Text>
+          )}
+          <Button title={libro.archivoTipo ? 'Reemplazar archivo' : 'Subir PDF o EPUB'} icon="cloud-upload-outline" variant="secondary"
+            onPress={subirArchivo} loading={subiendo} />
+          {libro.archivoTipo ? <Button title="Descargar archivo" icon="download-outline" variant="ghost" small onPress={descargar} loading={descargando} /> : null}
+        </View>
       ) : null}
 
       {puedeGestionar ? (
@@ -175,7 +272,8 @@ const styles = StyleSheet.create({
   muted: { fontFamily: fonts.regular, fontSize: 14, color: colors.textMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   aviso: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.lilac, borderRadius: radius.md, padding: 10 },
+  avisoOk: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.successLight, borderRadius: radius.md, padding: 10 },
+  precioCard: { marginLeft: 'auto', fontFamily: fonts.bold, fontSize: 17, color: colors.primary },
   avisoText: { fontFamily: fonts.regular, fontSize: 13, color: colors.text },
-  nota: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted, textAlign: 'center' },
   actions: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.lg },
 });

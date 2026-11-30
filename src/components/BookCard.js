@@ -47,7 +47,7 @@ export function BookCard({ libro, onPress, extra, propio = false }) {
             {!admiteVenta(libro) ? <Text style={styles.priceSub}>sin costo</Text> : null}
           </View>
           <View style={styles.ver}>
-            <Text style={styles.verText}>{!propio && admitePrestamo(libro) && libro.stock > 0 ? 'Pedir' : 'Ver'}</Text>
+            <Text style={styles.verText}>{propio || libro.stock === 0 ? 'Ver' : admiteVenta(libro) && libro.precio != null ? 'Comprar' : admitePrestamo(libro) ? 'Pedir' : 'Ver'}</Text>
           </View>
         </View>
         {extra}

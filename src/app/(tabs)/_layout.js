@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { AppHeader } from '../../components/AppHeader';
 import { useAuth } from '../../context/AuthContext';
+import { useCart } from '../../context/CartContext';
 import { colors, fonts } from '../../theme/colors';
 
 function icono(nombre, nombreActivo) {
@@ -13,6 +14,7 @@ function icono(nombre, nombreActivo) {
 /** HU-02: el menú cambia según el rol. Gestión sólo aparece para VENDEDOR y ADMIN. */
 export default function TabsLayout() {
   const { esStaff } = useAuth();
+  const { articulos } = useCart();
   return (
     <Tabs
       screenOptions={{
@@ -37,6 +39,15 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Inicio', tabBarIcon: icono('library-outline', 'library') }} />
       <Tabs.Screen name="prestamos" options={{ title: 'Préstamos', tabBarIcon: icono('bookmarks-outline', 'bookmarks') }} />
       <Tabs.Screen name="mis-libros" options={{ title: 'Biblioteca', tabBarIcon: icono('albums-outline', 'albums') }} />
+      <Tabs.Screen
+        name="carrito"
+        options={{
+          title: 'Carrito',
+          tabBarIcon: icono('bag-handle-outline', 'bag-handle'),
+          tabBarBadge: articulos > 0 ? articulos : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.primary, color: colors.white, fontFamily: fonts.bold, fontSize: 10 },
+        }}
+      />
       <Tabs.Screen
         name="gestion"
         options={{ title: 'Gestión', tabBarIcon: icono('clipboard-outline', 'clipboard'), href: esStaff ? undefined : null }}
