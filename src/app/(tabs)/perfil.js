@@ -19,6 +19,8 @@ export default function PerfilScreen() {
   }
 
   const accesos = [
+    { icon: 'receipt-outline', titulo: 'Mi historial de compras y préstamos', ruta: '/historial' },
+    { icon: 'bag-handle-outline', titulo: 'Bolsa de compras', ruta: '/carrito' },
     { icon: 'bookmarks-outline', titulo: 'Mis préstamos', ruta: '/prestamos' },
     { icon: 'albums-outline', titulo: 'Mi biblioteca', ruta: '/mis-libros' },
     { icon: 'add-circle-outline', titulo: 'Añadir título', ruta: '/publicar' },

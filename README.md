@@ -29,7 +29,9 @@ Catálogo (Inicio), Detalle, Préstamos y Devoluciones, Biblioteca (inventario p
 src/
   app/                 Rutas (Expo Router)
     (auth)/            bienvenida, login, registro (sólo sin sesión)
-    (tabs)/            inicio (catálogo), préstamos, biblioteca, gestión*, perfil
+    (tabs)/            inicio (catálogo), préstamos, biblioteca, carrito, gestión*, perfil
+    compra/[id].js     confirmación y detalle de compra (descargas)
+    historial.js       historial de compras y préstamos
     admin/usuarios.js  usuarios y roles (sólo ADMIN, se abre desde Gestión)
     libro/[id].js      detalle del libro y solicitud de préstamo
     publicar.js        publicar / editar libro
@@ -37,6 +39,7 @@ src/
   screens/             Splash, Bienvenida, Login y Registro (diseño de Figma)
   components/          componentes reutilizables
   context/AuthContext  sesión JWT (expo-secure-store; localStorage en web)
+  context/CartContext  carrito (se guarda en el servidor)
   hooks/ utils/ theme/
 ```
 \* *Gestión* (Control de Circulación) sólo para VENDEDOR/ADMIN.
@@ -44,6 +47,8 @@ src/
 ## Funcionalidad por sprint
 
 **Sprint 1** — HU-01 registro con validaciones · HU-02 login con JWT y menú según rol · HU-03 catálogo con búsqueda y filtros (autor, género, formato, tipo, disponibilidad) · gestión de roles (admin).
+
+**Sprint 3** — HU-06 carrito con contador en la pestaña · HU-07 checkout con pago simulado (prueba con `4242 4242 4242 4242`; `4000 0000 0000 0002` se rechaza) y confirmación de compra · HU-08 descarga de libros digitales desde la Biblioteca y subida de PDF/EPUB al publicar · HU-13 historial de compras y préstamos.
 
 **Sprint 2** — HU-04 publicar/editar/eliminar libro (venta, préstamo o ambos; físico o digital) · HU-05 solicitar préstamo (7–30 días) con actualización inmediata del inventario · HU-14 registrar devolución con cálculo de multa · panel de préstamos para vendedor/administrador.
 

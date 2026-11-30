@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../context/AuthContext';
+import { CartProvider } from '../context/CartContext';
 import Bienvenida from '../screens/SplashScreen';
 import { colors, fonts } from '../theme/colors';
 
@@ -59,6 +60,8 @@ function RootNavigator() {
         <Stack.Screen name="libro/[id]" options={{ title: 'Detalle del libro' }} />
         <Stack.Screen name="publicar" options={{ title: 'Añadir título', presentation: 'modal' }} />
         <Stack.Screen name="admin/usuarios" options={{ title: '' }} />
+        <Stack.Screen name="compra/[id]" options={{ title: '' }} />
+        <Stack.Screen name="historial" options={{ title: '' }} />
       </Stack.Protected>
     </Stack>
   );
@@ -68,8 +71,10 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="dark" />
-        <RootNavigator />
+        <CartProvider>
+          <StatusBar style="dark" />
+          <RootNavigator />
+        </CartProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

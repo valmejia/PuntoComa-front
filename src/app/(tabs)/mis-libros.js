@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { librosApi, prestamosApi } from '../../api/services';
+import { comprasApi, librosApi, prestamosApi } from '../../api/services';
+import { Segmented } from '../../components/Chip';
 import { Badge, tonoEstadoLibro } from '../../components/Badge';
 import { BookCover } from '../../components/BookCover';
 import { Button } from '../../components/Button';
@@ -9,22 +11,78 @@ import { StatCard } from '../../components/StatCard';
 import { EmptyState, ErrorState, Loading } from '../../components/States';
 import { useRecurso } from '../../hooks/useRecurso';
 import { colors, fonts, radius, shadow, spacing } from '../../theme/colors';
-import { admiteVenta, ESTADOS_LIBRO, FORMATOS, moneda, TIPOS } from '../../utils/format';
+import { descargarLibro } from '../../utils/descargas';
+import { avisar } from '../../utils/dialogs';
+import { admiteVenta, ESTADOS_LIBRO, fecha, FORMATOS, moneda, TIPOS } from '../../utils/format';
 
-/** HU-04: libros que publiqué (estilo "Gestión de Inventario" del Figma). */
+/** HU-08 (libros digitales comprados) y HU-04 (libros que publiqué, estilo "Gestión de Inventario"). */
 export default function MisLibrosScreen() {
   const router = useRouter();
+  const [vista, setVista] = useState('comprados');
+  const [descargando, setDescargando] = useState(null);
   const datos = useRecurso(async () => {
-    const [libros, recibidos] = await Promise.all([librosApi.mios(), prestamosApi.recibidos()]);
-    return { libros, prestados: recibidos.filter((p) => p.estado !== 'DEVUELTO').length };
+    const [libros, recibidos, digitales] = await Promise.all([librosApi.mios(), prestamosApi.recibidos(), comprasApi.digitales()]);
+    return { libros, digitales, prestados: recibidos.filter((p) => p.estado !== 'DEVUELTO').length };
   }, []);
   const publicar = () => router.push('/publicar');
 
   if (datos.cargando) return <Loading />;
   if (datos.error && !datos.datos) return <ErrorState message={datos.error} onRetry={datos.recargar} />;
 
-  const { libros, prestados } = datos.datos;
+  const { libros, prestados, digitales } = datos.datos;
   const ejemplares = libros.reduce((s, l) => s + l.stock, 0);
+
+  async function descargar(d) {
+    setDescargando(d.libro.id);
+    try {
+      await descargarLibro(d.libro.id);
+    } catch (e) {
+      avisar('No se pudo descargar', e.message);
+    } finally {
+      setDescargando(null);
+    }
+  }
+
+  const selector = (
+    <Segmented
+      value={vista}
+      onChange={setVista}
+      options={[
+        { value: 'comprados', label: `Comprados (${digitales.length})`, icon: 'download-outline' },
+        { value: 'publicados', label: `Publicados (${libros.length})`, icon: 'cloud-upload-outline' },
+      ]}
+    />
+  );
+
+  if (vista === 'comprados') {
+    return (
+      <FlatList
+        data={digitales}
+        keyExtractor={(d) => String(d.libro.id)}
+        renderItem={({ item }) => (
+          <DigitalCard item={item} descargando={descargando === item.libro.id} onDescargar={() => descargar(item)}
+            onPress={() => router.push(`/libro/${item.libro.id}`)} />
+        )}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <ScreenTitle title="Mi biblioteca" subtitle="Tus libros digitales, listos para descargar y leer" />
+            {selector}
+          </View>
+        }
+        ListEmptyComponent={
+          <EmptyState icon="tablet-portrait-outline" title="Aún no tienes libros digitales"
+            message="Compra un E-Book en el catálogo y aparecerá aquí para descargarlo."
+            action={<Button title="Ver libros digitales" variant="secondary" small onPress={() => router.navigate('/')} />} />
+        }
+        ListFooterComponent={
+          <Button title="Ver mi historial de compras" icon="receipt-outline" variant="ghost" small onPress={() => router.push('/historial')} style={styles.historial} />
+        }
+        contentContainerStyle={styles.list}
+        ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+        refreshControl={<RefreshControl refreshing={datos.refrescando} onRefresh={datos.refrescar} colors={[colors.primary]} />}
+      />
+    );
+  }
 
   const header = (
     <View style={styles.header}>
@@ -33,6 +91,7 @@ export default function MisLibrosScreen() {
         subtitle="Títulos que publicaste para venta o préstamo"
         right={libros.length ? <Button title="Añadir" icon="add" small onPress={publicar} accessibilityLabel="Añadir título" /> : null}
       />
+      {selector}
       {libros.length ? (
         <View style={styles.stats}>
           <StatCard icon="library-outline" value={libros.length} label="Títulos" />
@@ -61,6 +120,27 @@ export default function MisLibrosScreen() {
       ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
       refreshControl={<RefreshControl refreshing={datos.refrescando} onRefresh={datos.refrescar} colors={[colors.primary]} />}
     />
+  );
+}
+
+function DigitalCard({ item, onPress, onDescargar, descargando }) {
+  const l = item.libro;
+  return (
+    <View style={styles.card}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Ver ${l.titulo}`}>
+        <BookCover libro={l} width={64} height={92} />
+      </Pressable>
+      <View style={styles.info}>
+        <View style={styles.tags}>
+          <Badge label={item.archivoTipo} icon="document-text-outline" />
+          {!item.archivoSubido ? <Badge label="Edición de muestra" tone="warning" /> : null}
+        </View>
+        <Text style={styles.titulo} numberOfLines={2}>{l.titulo}</Text>
+        <Text style={styles.autor} numberOfLines={1}>{l.autor}</Text>
+        <Text style={styles.autor}>Comprado el {fecha(item.fechaCompra)} · {item.referencia}</Text>
+        <Button title="Descargar" icon="download-outline" small loading={descargando} onPress={onDescargar} style={styles.descargar} />
+      </View>
+    </View>
   );
 }
 
@@ -101,4 +181,6 @@ const styles = StyleSheet.create({
   titulo: { fontFamily: fonts.title, fontSize: 17, color: colors.text },
   autor: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
+  descargar: { alignSelf: 'flex-start', marginTop: 8 },
+  historial: { marginTop: spacing.lg },
 });
