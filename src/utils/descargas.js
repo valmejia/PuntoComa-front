@@ -8,6 +8,12 @@ import { descargasApi } from '../api/services';
  */
 export async function descargarLibro(libroId) {
   const { url, nombreArchivo } = await descargasApi.enlace(libroId);
+  await abrirDescarga(url, nombreArchivo);
+  return nombreArchivo;
+}
+
+/** Abre un enlace de descarga temporal (libro o reporte PDF). */
+export async function abrirDescarga(url, nombreArchivo) {
   if (Platform.OS === 'web') {
     const a = globalThis.document.createElement('a');
     a.href = url;
@@ -19,7 +25,6 @@ export async function descargarLibro(libroId) {
   } else {
     await Linking.openURL(url);
   }
-  return nombreArchivo;
 }
 
 /** "1.5 MB" */

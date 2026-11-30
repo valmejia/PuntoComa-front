@@ -29,3 +29,27 @@ export function diasHasta(iso) {
 
 export const admitePrestamo = (libro) => libro.tipo === 'PRESTAMO' || libro.tipo === 'AMBOS';
 export const admiteVenta = (libro) => libro.tipo === 'VENTA' || libro.tipo === 'AMBOS';
+
+/** "$1,234.50" con separador de miles (para el panel). */
+export function dinero(valor) {
+  const n = Number(valor ?? 0);
+  const [entero, dec] = n.toFixed(2).split('.');
+  return `$${entero.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${dec}`;
+}
+
+/** "$1.2K" para ejes y espacios cortos. */
+export function dineroCorto(valor) {
+  const n = Number(valor ?? 0);
+  if (n >= 1000000) return `$${(n / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 10000) return `$${Math.round(n / 1000)}K`;
+  return `$${Math.round(n).toLocaleString('en-US')}`;
+}
+
+export const ESTADOS_ENTREGA = {
+  PENDIENTE: { label: 'Pendiente', tone: 'warning', icon: 'time-outline' },
+  ENVIADA: { label: 'Enviada', tone: 'neutral', icon: 'car-outline' },
+  LISTA_RETIRO: { label: 'Lista para retiro', tone: 'neutral', icon: 'storefront-outline' },
+  ENTREGADA: { label: 'Entregada', tone: 'success', icon: 'checkmark-circle' },
+};
+
+export const PERIODOS = [{ v: 'MES', l: 'Este mes' }, { v: 'TRIMESTRE', l: 'Trimestre' }, { v: 'ANIO', l: 'Año' }];

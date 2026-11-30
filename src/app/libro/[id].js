@@ -189,7 +189,8 @@ export default function LibroDetalleScreen() {
                 <Ionicons name="checkmark-circle" size={16} color={colors.success} />
                 <Text style={styles.avisoText}>Ya es tuyo. Descárgalo cuando quieras.</Text>
               </View>
-              <Button title="Descargar" icon="download-outline" onPress={descargar} loading={descargando} />
+              <Button title="Leer ahora" icon="book-outline" onPress={() => router.push(`/lector/${libro.id}`)} />
+              <Button title="Descargar" icon="download-outline" variant="secondary" onPress={descargar} loading={descargando} />
             </>
           ) : enBolsa ? (
             <>
@@ -222,7 +223,10 @@ export default function LibroDetalleScreen() {
           )}
           <Button title={libro.archivoTipo ? 'Reemplazar archivo' : 'Subir PDF o EPUB'} icon="cloud-upload-outline" variant="secondary"
             onPress={subirArchivo} loading={subiendo} />
-          {libro.archivoTipo ? <Button title="Descargar archivo" icon="download-outline" variant="ghost" small onPress={descargar} loading={descargando} /> : null}
+          <View style={styles.actions}>
+            <Button title="Vista previa" icon="eye-outline" variant="ghost" small style={styles.flex} onPress={() => router.push(`/lector/${libro.id}`)} />
+            {libro.archivoTipo ? <Button title="Descargar" icon="download-outline" variant="ghost" small style={styles.flex} onPress={descargar} loading={descargando} /> : null}
+          </View>
         </View>
       ) : null}
 
