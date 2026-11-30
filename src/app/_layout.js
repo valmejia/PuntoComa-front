@@ -62,6 +62,12 @@ function RootNavigator() {
         <Stack.Screen name="admin/usuarios" options={{ title: '' }} />
         <Stack.Screen name="compra/[id]" options={{ title: '' }} />
         <Stack.Screen name="historial" options={{ title: '' }} />
+        <Stack.Screen name="lector/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="panel/circulacion" options={{ title: '' }} />
+        <Stack.Screen name="panel/ventas" options={{ title: '' }} />
+        <Stack.Screen name="panel/venta/[id]" options={{ title: '' }} />
+        <Stack.Screen name="panel/inventario" options={{ title: '' }} />
+        <Stack.Screen name="panel/reportes" options={{ title: '' }} />
       </Stack.Protected>
     </Stack>
   );

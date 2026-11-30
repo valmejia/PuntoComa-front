@@ -29,7 +29,9 @@ Catálogo (Inicio), Detalle, Préstamos y Devoluciones, Biblioteca (inventario p
 src/
   app/                 Rutas (Expo Router)
     (auth)/            bienvenida, login, registro (sólo sin sesión)
-    (tabs)/            inicio (catálogo), préstamos, biblioteca, carrito, gestión*, perfil
+    (tabs)/            inicio (catálogo), préstamos, biblioteca, carrito, gestión* (panel), perfil
+    lector/[id].js     visualizador de libros digitales
+    panel/             circulación, ventas, venta/[id], inventario y reportes (VENDEDOR/ADMIN)
     compra/[id].js     confirmación y detalle de compra (descargas)
     historial.js       historial de compras y préstamos
     admin/usuarios.js  usuarios y roles (sólo ADMIN, se abre desde Gestión)
@@ -42,11 +44,13 @@ src/
   context/CartContext  carrito (se guarda en el servidor)
   hooks/ utils/ theme/
 ```
-\* *Gestión* (Control de Circulación) sólo para VENDEDOR/ADMIN.
+\* *Gestión* (Panel de administración) sólo para VENDEDOR/ADMIN.
 
 ## Funcionalidad por sprint
 
 **Sprint 1** — HU-01 registro con validaciones · HU-02 login con JWT y menú según rol · HU-03 catálogo con búsqueda y filtros (autor, género, formato, tipo, disponibilidad) · gestión de roles (admin).
+
+**Sprint 4** — HU-09 visualizador de PDF/EPUB dentro de la app (capítulos, índice, temas claro/sepia/noche, tamaño de letra, retoma la última página) · HU-10 Panel de administración con indicadores y gráficas, ventas con estado de entrega · HU-11 inventario con ajuste rápido de stock · HU-12 reportes PDF (ventas, préstamos, usuarios, inventario y consolidado).
 
 **Sprint 3** — HU-06 carrito con contador en la pestaña · HU-07 checkout con pago simulado (prueba con `4242 4242 4242 4242`; `4000 0000 0000 0002` se rechaza) y confirmación de compra · HU-08 descarga de libros digitales desde la Biblioteca y subida de PDF/EPUB al publicar · HU-13 historial de compras y préstamos.
 

@@ -49,6 +49,25 @@ export const comprasApi = {
   historial: (tipo) => request('/api/historial', { query: { tipo } }),
 };
 
+export const lectorApi = {
+  info: (libroId) => request(`/api/lector/${libroId}`),
+  pagina: (libroId, n) => request(`/api/lector/${libroId}/paginas/${n}`, { timeout: 30000 }),
+  guardar: (libroId, pagina) => request(`/api/lector/${libroId}/progreso`, { method: 'PUT', body: { pagina } }),
+  progresos: () => request('/api/lector/progreso'),
+};
+
+/** Panel de administración, ventas, inventario y reportes (VENDEDOR / ADMIN). */
+export const panelApi = {
+  /** periodo: MES | TRIMESTRE | ANIO */
+  resumen: (periodo) => request('/api/panel/resumen', { query: { periodo } }),
+  ventas: (filtros) => request('/api/ventas', { query: filtros }),
+  venta: (id) => request(`/api/ventas/${id}`),
+  entrega: (id, estado) => request(`/api/ventas/${id}/entrega`, { method: 'PUT', body: { estado } }),
+  stock: (libroId, stock) => request(`/api/libros/${libroId}/stock`, { method: 'PATCH', body: { stock } }),
+  /** { tipo, periodo } o { tipo, desde, hasta } */
+  enlaceReporte: (datos) => request('/api/reportes/enlace', { method: 'POST', body: datos }),
+};
+
 export const descargasApi = {
   enlace: (libroId) => request(`/api/descargas/${libroId}/enlace`, { method: 'POST' }),
 };

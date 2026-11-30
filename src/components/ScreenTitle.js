@@ -34,7 +34,7 @@ export function SectionHeader({ title, action, onAction, accent }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1, gap: 2 },
-  title: { fontFamily: fonts.title, fontSize: 24, color: colors.primary },
+  title: { fontFamily: fonts.title, fontSize: 24, color: colors.primary, fontVariant: ['lining-nums'] },
   subtitle: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },

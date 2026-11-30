@@ -12,7 +12,7 @@ import { useRecurso } from '../../hooks/useRecurso';
 import { colors, fonts, radius, shadow, spacing } from '../../theme/colors';
 import { descargarLibro } from '../../utils/descargas';
 import { avisar } from '../../utils/dialogs';
-import { fecha, moneda } from '../../utils/format';
+import { ESTADOS_ENTREGA, fecha, moneda } from '../../utils/format';
 
 const ENTREGA = { ENVIO: 'Envío postal (gratis)', RETIRO: 'Retiro en local', DIGITAL: 'Entrega digital inmediata' };
 
@@ -58,7 +58,8 @@ export default function CompraScreen() {
         <Dato label="Fecha" valor={fecha(c.fecha)} />
         <Dato label="Método de pago" valor={c.metodoPago} />
         <Dato label="Entrega" valor={ENTREGA[c.modalidadEntrega]} />
-        <Dato label="Estado" valor={<Badge label="Pagada" tone="success" icon="checkmark-circle" />} />
+        <Dato label="Pago" valor={<Badge label="Pagada" tone="success" icon="checkmark-circle" />} />
+        <Dato label="Estado de entrega" valor={<Badge label={ESTADOS_ENTREGA[c.estadoEntrega].label} tone={ESTADOS_ENTREGA[c.estadoEntrega].tone} icon={ESTADOS_ENTREGA[c.estadoEntrega].icon} />} />
       </View>
 
       <Text style={styles.seccion}>{c.articulos} artículo{c.articulos === 1 ? '' : 's'}</Text>
@@ -71,8 +72,11 @@ export default function CompraScreen() {
             <Text style={styles.muted}>{i.autor}</Text>
             <Text style={styles.muted}>{i.cantidad} × {moneda(i.precioUnitario)} = <Text style={styles.strong}>{moneda(i.subtotal)}</Text></Text>
             {i.descargable ? (
-              <Button title={`Descargar ${i.archivoTipo}`} icon="download-outline" small style={styles.descargar}
-                loading={descargando === i.libroId} onPress={() => descargar(i)} />
+              <View style={styles.botones}>
+                <Button title="Leer" icon="book-outline" small onPress={() => router.push(`/lector/${i.libroId}`)} />
+                <Button title={`Descargar ${i.archivoTipo}`} icon="download-outline" small variant="secondary"
+                  loading={descargando === i.libroId} onPress={() => descargar(i)} />
+              </View>
             ) : null}
           </View>
         </View>
@@ -122,7 +126,7 @@ const styles = StyleSheet.create({
   itemTitulo: { fontFamily: fonts.title, fontSize: 16, color: colors.text, marginTop: 4 },
   muted: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted },
   strong: { fontFamily: fonts.bold, color: colors.text },
-  descargar: { alignSelf: 'flex-start', marginTop: 8 },
+  botones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   totalFila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderTopColor: colors.cardBorder, paddingTop: 10 },
   totalLabel: { fontFamily: fonts.bold, fontSize: 15, color: colors.text },
   total: { fontFamily: fonts.title, fontSize: 22, color: colors.primary, fontVariant: ['lining-nums'] },
